@@ -1,0 +1,60 @@
+name: validate-skills
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check skill structure
+        run: |
+          fail=0
+
+          for dir in skills/*/; do
+            name=$(basename "$dir")
+            [ "$name" = "_template" ] && continue
+
+            if [ ! -f "$dir/SKILL.md" ]; then
+              echo "::error file=$dir::missing SKILL.md"
+              fail=1
+              continue
+            fi
+
+            if ! grep -q '^name:' "$dir/SKILL.md"; then
+              echo "::error file=$dir/SKILL.md::missing 'name' frontmatter"
+              fail=1
+            fi
+
+            if ! grep -q '^description:' "$dir/SKILL.md"; then
+              echo "::error file=$dir/SKILL.md::missing 'description' frontmatter"
+              fail=1
+            fi
+
+            declared=$(grep -m1 '^name:' "$dir/SKILL.md" | sed 's/^name:[[:space:]]*//' | tr -d '\r' | xargs)
+            if [ -n "$declared" ] && [ "$declared" != "$name" ]; then
+              echo "::error file=$dir/SKILL.md::name '$declared' does not match directory '$name'"
+              fail=1
+            fi
+          done
+
+          if [ "$fail" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All skills passed structural validation."
+
+      - name: Check frontmatter is closed
+        run: |
+          fail=0
+          for f in skills/*/SKILL.md; do
+            [ -f "$f" ] || continue
+            head -1 "$f" | grep -q '^---$' || { echo "::error file=$f::frontmatter must start on line 1"; fail=1; continue; }
+            awk 'NR>1 && /^---$/{found=1; exit} END{exit !found}' "$f" \
+              || { echo "::error file=$f::frontmatter not closed"; fail=1; }
+          done
+          [ "$fail" -eq 0 ]
