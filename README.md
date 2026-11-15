@@ -20,7 +20,7 @@ vigny-skills/
 │   ├── templates/
 │   └── assets/
 ├── docs/                       # 仓库说明、贡献规范
-└── .github/workflows/          # 结构校验
+└── tools/                      # 仓库维护脚本（结构校验）
 ```
 
 ## 一个技能的标准结构
@@ -48,11 +48,16 @@ cp -r skills/_template skills/<your-skill-name>
 
 ## 校验
 
-推送到 `main` / `develop` 时会自动检查：
+```bash
+python tools/validate_skills.py
+```
+
+检查四项：
 
 1. 每个技能目录必须存在 `SKILL.md`
-2. `SKILL.md` 必须有 `name` 与 `description` frontmatter
-3. `name` 必须与目录名一致
+2. `SKILL.md` 必须从第 1 行开始、并被 `---` 闭合的 YAML frontmatter
+3. frontmatter 必须含 `name` 与 `description`
+4. `name` 必须与目录名一致，且全小写
 
 ## License
 
